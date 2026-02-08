@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advanced Countdown Timer + Clock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Confetti library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+</head>
+<body class="bg-gray-900 flex flex-col items-center justify-center min-h-screen text-white p-4 space-y-8">
+
+  <!-- Digital Clock + Date -->
+  <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 text-center">
+    <h1 class="text-3xl font-bold mb-2">Current Time</h1>
+    <div id="digital-clock" class="text-5xl font-mono"></div>
+    <div id="current-date" class="mt-2 text-xl"></div>
+  </div>
+
+  <!-- Countdown Timer -->
+  <div class="bg-gray-800 p-6 rounded-lg shadow-lg w-96 text-center space-y-4">
+    <h1 class="text-3xl font-bold mb-4">Countdown Timer</h1>
+
+    <!-- User input for date/time -->
+    <input
+      type="datetime-local"
+      id="countdown-input"
+      class="w-full p-2 rounded bg-gray-700 text-white border border-gray-600"
+      value="2027-01-01T00:00"
+      min="2026-01-01T00:00"
+    />
+
+    <div id="countdown" class="flex justify-between text-4xl font-mono mt-4">
+      <div>
+        <div id="days">00</div>
+        <div class="text-sm mt-1">Days</div>
+      </div>
+      <div>
+        <div id="hours">00</div>
+        <div class="text-sm mt-1">Hours</div>
+      </div>
+      <div>
+        <div id="minutes">00</div>
+        <div class="text-sm mt-1">Minutes</div>
+      </div>
+      <div>
+        <div id="seconds">00</div>
+        <div class="text-sm mt-1">Seconds</div>
+      </div>
+    </div>
+
+    <div id="message" class="mt-4 text-xl font-semibold"></div>
+
+    <!-- Buttons -->
+    <div class="flex justify-center space-x-4 mt-4">
+      <button id="start-btn" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded">Start</button>
+      <button id="pause-btn" class="bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded">Pause</button>
+      <button id="reset-btn" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded">Reset</button>
+    </div>
+  </div>
+
+  <!-- Sound -->
+  <audio id="end-sound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" preload="auto"></audio>
+
+  <script>
+    // Digital Clock + Date
+    function updateDigitalClockAndDate() {
+      const now = new Date();
+
+      // Time
+      let hours = now.getHours();
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const seconds = now.getSeconds().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+
+      hours = hours % 12;
+      hours = hours ? hours : 12; // hour 0 should be 12
+
+      const timeStr = `${hours.toString().padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+      document.getElementById('digital-clock').innerText = timeStr;
+
+      // Date
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const dateStr = now.toLocaleDateString(undefined, options);
+      document.getElementById('current-date').innerText = dateStr;
+    }
+
+    setInterval(updateDigitalClockAndDate, 1000);
+    updateDigitalClockAndDate();
+
+    // Countdown Timer Logic
+    let countdownInterval = null;
+    let countdownTarget = new Date(document.getElementById('countdown-input').value).getTime();
+    let paused = false;
+
+    const daysEl = document.getElementById("days");
+    const hoursEl = document.getElementById("hours");
+    const minutesEl = document.getElementById("minutes");
+    const secondsEl = document.getElementById("seconds");
+    const messageEl = document.getElementById("message");
+    const countdownEl = document.getElementById("countdown");
+    const countdownInput = document.getElementById('countdown-input');
+    const startBtn = document.getElementById('start-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const endSound = document.getElementById('end-sound');
+
+    function updateCountdown() {
+      if (paused) return;
+
+      const now = new Date().getTime();
+      const distance = countdownTarget - now;
+
+      if (distance <= 0) {
+        clearInterval(countdownInterval);
+        countdownEl.style.display = "none";
+        messageEl.innerText = "🎉 Countdown Finished! 🎉";
+        confetti();
+        endSound.play();
+        return;
+      }
+
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+      daysEl.innerText = days.toString().padStart(2, "0");
+      hoursEl.innerText = hours.toString().padStart(2, "0");
+      minutesEl.innerText = minutes.toString().padStart(2, "0");
+      secondsEl.innerText = seconds.toString().padStart(2, "0");
+    }
+
+    function startCountdown() {
+      paused = false;
+      messageEl.innerText = "";
+      countdownEl.style.display = "flex";
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownTarget = new Date(countdownInput.value).getTime();
+      updateCountdown();
+      countdownInterval = setInterval(updateCountdown, 1000);
+    }
+
+    function pauseCountdown() {
+      paused = true;
+      messageEl.innerText = "⏸️ Paused";
+    }
+
+    function resetCountdown() {
+      paused = true;
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownEl.style.display = "flex";
+      messageEl.innerText = "";
+      daysEl.innerText = "00";
+      hoursEl.innerText = "00";
+      minutesEl.innerText = "00";
+      secondsEl.innerText = "00";
+      countdownInput.value = "2027-01-01T00:00";
+    }
+
+    
+    startBtn.addEventListener('click', startCountdown);
+    pauseBtn.addEventListener('click', pauseCountdown);
+    resetBtn.addEventListener('click', resetCountdown);
+
+    // Start initially
+    startCountdown();
+
+    
+  </script>
+</body>
+</html>
